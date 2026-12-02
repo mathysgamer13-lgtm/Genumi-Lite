@@ -1,0 +1,31 @@
+name: Compiler Genumi Lite
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi libnewlib-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          mkdir -p "$HOME/nwtools"
+          cd "$HOME/nwtools"
+          npm init -y
+          npm install nwlink@0.0.16
+          echo 'Object.defineProperty(globalThis,"navigator",{value:{userAgent:"node"},writable:true,configurable:true});' > "$HOME/nwpre.js"
+      - run: |
+          python3 tools/build_kb.py kb/qa.txt
+          cc -O2 -Isrc tests/test_engine.c src/engine.c src/kb.c src/dict.c -o /tmp/test_engine
+          /tmp/test_engine
+          make build
+          make diagnostic
+          arm-none-eabi-size output/lite/Genumi_Lite.nwa output/test/Test_EADK.nwa
+          arm-none-eabi-readelf -SW output/lite/Genumi_Lite.nwa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Genumi_Lite_et_Test
+          path: |
+            output/lite/Genumi_Lite.nwa
+            output/test/Test_EADK.nwa
