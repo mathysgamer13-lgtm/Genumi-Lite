@@ -5,6 +5,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Extraire les sources
+        run: |
+          unzip -q Genumi_Lite_sources.zip -d genumi-src
+          test -f genumi-src/tools/build_kb.py
+          test -f genumi-src/Makefile
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi libnewlib-dev
       - uses: actions/setup-node@v4
         with:
@@ -15,7 +20,9 @@ jobs:
           npm init -y
           npm install nwlink@0.0.16
           echo 'Object.defineProperty(globalThis,"navigator",{value:{userAgent:"node"},writable:true,configurable:true});' > "$HOME/nwpre.js"
-      - run: |
+      - name: Compiler Genumi Lite
+        working-directory: genumi-src
+        run: |
           python3 tools/build_kb.py kb/qa.txt
           cc -O2 -Isrc tests/test_engine.c src/engine.c src/kb.c src/dict.c -o /tmp/test_engine
           /tmp/test_engine
@@ -27,5 +34,5 @@ jobs:
         with:
           name: Genumi_Lite_et_Test
           path: |
-            output/lite/Genumi_Lite.nwa
-            output/test/Test_EADK.nwa
+            genumi-src/output/lite/Genumi_Lite.nwa
+            genumi-src/output/test/Test_EADK.nwa
